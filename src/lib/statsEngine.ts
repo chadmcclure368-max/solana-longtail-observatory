@@ -289,6 +289,15 @@ export interface CorrelationReport {
   avgOffDiagCorr: number;
 }
 
+export interface DownsideRiskRow {
+  symbol: string;
+  name: string;
+  downsideBeta: number;
+  downsideCorrelation: number;
+  meanReturnWhenSolDownPct: number;
+  downHourCount: number;
+}
+
 function logReturns(prices: number[]): number[] {
   const out: number[] = [];
   for (let i = 1; i < prices.length; i++) {
@@ -329,7 +338,8 @@ export function computeCorrelationAndBeta(assets: EcoAsset[]): CorrelationReport
 
   // Pick SOL + top 9 distinct non-wrapped Solana ecosystem assets by volume for a clean 10x10 matrix
   const chosen: EcoAsset[] = [sol];
-  for (const a of eligible) {
+  const byVolume = [...eligible].sort((a, b) => b.volume24hUsd - a.volume24hUsd);
+  for (const a of byVolume) {
     if (chosen.length >= 10) break;
     if (a.id === sol.id || a.symbol === "WSOL" || chosen.some((x) => x.symbol === a.symbol)) continue;
     chosen.push(a);
@@ -396,4 +406,46 @@ export function computeCorrelationAndBeta(assets: EcoAsset[]): CorrelationReport
     betaRows,
     avgOffDiagCorr: offCount > 0 ? Number((offSum / offCount).toFixed(2)) : 0,
   };
+}
+
+export function computeDownsideRisk(assets: EcoAsset[]): DownsideRiskRow[] {
+  const STABLES = new Set(["USDT", "USDC", "USD1", "USDS", "FDUSD", "PYUSD", "DAI"]);
+  const eligible = assets.filter((a) => !STABLES.has(a.symbol) && a.sparkline7d.length >= 24);
+  const sol = eligible.find((a) => a.id === "solana" || a.symbol === "SOL");
+  if (!sol) return [];
+
+  const solReturns = logReturns(sol.sparkline7d);
+  const candidates = [...eligible]
+    .filter((a) => a.id !== sol.id && a.symbol !== "WSOL")
+    .sort((a, b) => b.volume24hUsd - a.volume24hUsd);
+
+  return candidates.slice(0, 9).map((asset) => {
+    const assetReturns = logReturns(asset.sparkline7d);
+    const count = Math.min(solReturns.length, assetReturns.length);
+    const alignedSol = solReturns.slice(-count);
+    const alignedAsset = assetReturns.slice(-count);
+    const downIndices = alignedSol
+      .map((value, index) => (value < 0 ? index : -1))
+      .filter((index) => index >= 0);
+    const downSol = downIndices.map((index) => alignedSol[index]);
+    const downAsset = downIndices.map((index) => alignedAsset[index]);
+    const meanSol = downSol.reduce((sum, value) => sum + value, 0) / Math.max(1, downSol.length);
+    const meanAsset = downAsset.reduce((sum, value) => sum + value, 0) / Math.max(1, downAsset.length);
+    let covariance = 0;
+    let solVariance = 0;
+    for (let index = 0; index < downSol.length; index++) {
+      const solDelta = downSol[index] - meanSol;
+      covariance += (downAsset[index] - meanAsset) * solDelta;
+      solVariance += solDelta * solDelta;
+    }
+
+    return {
+      symbol: asset.symbol,
+      name: asset.name,
+      downsideBeta: downSol.length >= 4 && solVariance > 1e-18 ? Number((covariance / solVariance).toFixed(2)) : 0,
+      downsideCorrelation: downSol.length >= 4 ? pearsonCorrelation(downAsset, downSol) : 0,
+      meanReturnWhenSolDownPct: Number(((Math.exp(meanAsset) - 1) * 100).toFixed(2)),
+      downHourCount: downSol.length,
+    };
+  });
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   aggregateDexMicrostructure,
   computeCorrelationAndBeta,
+  computeDownsideRisk,
   computeLiquidityFrontier,
   computeZipfAnalysis,
   type DexPoolRecord,
@@ -55,6 +56,7 @@ export const App: React.FC = () => {
   const frontier = useMemo(() => computeLiquidityFrontier(assets), [assets]);
   const venues = useMemo(() => aggregateDexMicrostructure(dexPools), [dexPools]);
   const corr = useMemo(() => computeCorrelationAndBeta(assets), [assets]);
+  const downsideRisk = useMemo(() => computeDownsideRisk(assets), [assets]);
 
   const exportCsv = () => {
     const header = "rank,symbol,name,price_usd,market_cap_usd,volume_24h_usd,turnover_pct,change_24h_pct,change_7d_pct,quadrant\n";
@@ -137,7 +139,7 @@ export const App: React.FC = () => {
         {chapter === "zipf" && <ZipfChapter zipf={zipf} />}
         {chapter === "frontier" && <FrontierChapter points={frontier} onExportCsv={exportCsv} />}
         {chapter === "dex" && <DexChapter venues={venues} pools={dexPools} />}
-        {chapter === "corr" && <CorrelationChapter report={corr} />}
+        {chapter === "corr" && <CorrelationChapter report={corr} downsideRisk={downsideRisk} />}
       </main>
 
       {/* Official Attribution & Telemetry Footer */}

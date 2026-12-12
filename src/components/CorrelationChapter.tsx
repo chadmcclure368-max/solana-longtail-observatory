@@ -1,8 +1,9 @@
 import React from "react";
-import type { CorrelationReport } from "../lib/statsEngine";
+import type { CorrelationReport, DownsideRiskRow } from "../lib/statsEngine";
 
 interface Props {
   report: CorrelationReport;
+  downsideRisk: DownsideRiskRow[];
 }
 
 function corrColor(c: number): string {
@@ -20,7 +21,7 @@ function corrTextColor(c: number): string {
   return c >= 0.65 || c <= -0.45 ? "#ffffff" : "#1b2432";
 }
 
-export const CorrelationChapter: React.FC<Props> = ({ report }) => {
+export const CorrelationChapter: React.FC<Props> = ({ report, downsideRisk }) => {
   const { symbols, matrix, betaRows, avgOffDiagCorr } = report;
   if (symbols.length < 3) {
     return <div className="plate">Computing live 7-day Solana correlation &amp; SOL-beta matrix...</div>;
@@ -150,6 +151,43 @@ export const CorrelationChapter: React.FC<Props> = ({ report }) => {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="plate">
+        <h3 className="serif" style={{ fontSize: 21, margin: "0 0 4px" }}>
+          New since 1 Dec. Conditional SOL-Downside Exposure
+        </h3>
+        <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
+          Uses CoinGecko 7-day hourly returns to isolate hours when SOL fell. Lower downside beta means historically smaller moves alongside SOL on those hours; this is descriptive, not a forecast.
+        </div>
+        {downsideRisk.length === 0 ? (
+          <div className="muted">Waiting for a sufficiently complete SOL hourly price series.</div>
+        ) : (
+          <div style={{ overflowX: "auto" }}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Downside β</th>
+                  <th>Downside ρ</th>
+                  <th>Mean hourly return</th>
+                  <th style={{ textAlign: "right" }}>SOL-down hours</th>
+                </tr>
+              </thead>
+              <tbody>
+                {downsideRisk.map((row) => (
+                  <tr key={row.symbol}>
+                    <td><strong>{row.symbol}</strong></td>
+                    <td className="mono">{row.downsideBeta.toFixed(2)}×</td>
+                    <td className="mono">{row.downsideCorrelation.toFixed(2)}</td>
+                    <td className="mono">{row.meanReturnWhenSolDownPct.toFixed(2)}%</td>
+                    <td className="mono" style={{ textAlign: "right" }}>{row.downHourCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
