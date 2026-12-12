@@ -34,6 +34,26 @@ export const CorrelationChapter: React.FC<Props> = ({ report, downsideRisk }) =>
   const W = padL + symbols.length * cell + 16;
   const H = padT + symbols.length * cell + 16;
 
+  const downloadDownsideCsv = () => {
+    const rows = [
+      ["symbol", "downside_beta", "downside_correlation", "mean_hourly_return_pct", "sol_down_hours"],
+      ...downsideRisk.map((row) => [
+        row.symbol,
+        row.downsideBeta.toFixed(2),
+        row.downsideCorrelation.toFixed(2),
+        row.meanReturnWhenSolDownPct.toFixed(2),
+        String(row.downHourCount),
+      ]),
+    ];
+    const csv = `\uFEFF${rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\r\n")}`;
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "sol-downside-exposure-7d.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div className="findings-banner">
@@ -154,9 +174,16 @@ export const CorrelationChapter: React.FC<Props> = ({ report, downsideRisk }) =>
       </div>
 
       <div className="plate">
-        <h3 className="serif" style={{ fontSize: 21, margin: "0 0 4px" }}>
-          New since 1 Dec. Conditional SOL-Downside Exposure
-        </h3>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <h3 className="serif" style={{ fontSize: 21, margin: "0 0 4px" }}>
+            New since 1 Dec. Conditional SOL-Downside Exposure
+          </h3>
+          {downsideRisk.length > 0 && (
+            <button className="btn sm" type="button" onClick={downloadDownsideCsv}>
+              Download CSV
+            </button>
+          )}
+        </div>
         <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
           Uses CoinGecko 7-day hourly returns to isolate hours when SOL fell. Lower downside beta means historically smaller moves alongside SOL on those hours; this is descriptive, not a forecast.
         </div>

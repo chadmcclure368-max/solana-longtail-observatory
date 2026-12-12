@@ -18,7 +18,7 @@ Most crypto analytics sites dump raw token tables without answering a single str
 
 ### New Feature Built 12 Dec 2026 — Conditional SOL-Downside Exposure
 
-Added as a distinct feature for this submission, this panel isolates hourly observations where SOL's 7-day CoinGecko price series has a negative return, then reports downside beta, downside correlation, mean token return during SOL-down hours, and the number of aligned downside observations for the highest-volume eligible Solana assets. This complements the full-period beta by showing conditional co-movement during SOL drawdowns. It uses the same CoinGecko market and hourly sparkline data; it does not claim predictive performance or use fabricated observations.
+Added as a distinct feature for this submission, this panel isolates hourly observations where SOL's 7-day CoinGecko price series has a negative return, then reports downside beta, downside correlation, mean token return during SOL-down hours, and the number of aligned downside observations for the highest-volume eligible Solana assets. Download CSV exports the displayed estimates for independent review. This complements the full-period beta by showing conditional co-movement during SOL drawdowns. It uses the same CoinGecko market and hourly sparkline data; it does not claim predictive performance or use fabricated observations.
 
 ---
 
